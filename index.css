@@ -1,20 +1,19 @@
 @import "tailwindcss";
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap');
 
 @theme {
     --font-sans: 'Inter', sans-serif;
     --font-serif: 'Playfair Display', serif;
 
-    --color-luxury-gold: #D4AF37;
+    --color-luxury-gold: #997032;
     --color-luxury-gold-light: #F3E5AB;
     --color-luxury-black: #1A1A1A;
-    --color-luxury-cream: #FDFBF7;
-    --color-luxury-blue: #0F172A;
+    --color-luxury-cream: #faf9f4;
+    --color-luxury-blue: #153f36;
 
-    --color-brand-blue: #0F172A;
+    --color-brand-blue: #153f36;
     /* Re-mapping to luxury blue */
-    --color-brand-blue-dark: #020617;
+    --color-brand-blue-dark: #082d27;
     --color-brand-green: #10B981;
     /* Keeping green for success/whatsapp */
     --color-brand-green-dark: #059669;
@@ -88,4 +87,80 @@ h6 {
 
 .animate-float {
     animation: float 6s ease-in-out infinite;
+}
+:root { --forest:#153f36; --gold:#997032; }
+html { scroll-behavior:smooth; scroll-padding-top:90px }
+button:not(:disabled) {cursor:pointer}
+header {background:#fffefa; border-bottom:1px solid #153f3612}
+header>div>div {min-height:76px}
+header a {color:var(--forest)}
+header a[aria-current=page] {color:#8d6428}
+main {background:#faf9f4}
+.shop-width {width:min(88%,1320px);margin:auto}
+.storefront {color:var(--forest);background:#fffefa}
+.hero {overflow:hidden;background:linear-gradient(108deg,#faf8ef 17%,#edf2e7 58%,#c3d9c9)}
+.hero-grid {display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:clamp(525px,44vw,685px)}
+.intro {padding:54px 0;animation:rise .7s both;z-index:1}
+.eyebrow {display:flex;align-items:center;gap:13px;text-transform:uppercase;letter-spacing:.23em;font-size:11px;font-weight:600;color:#87632e}
+.eyebrow span {width:38px;height:1px;background:#b08a46}
+.intro h1 {font-size:clamp(44px,5vw,78px);line-height:1.1;letter-spacing:-.043em;font-weight:500;margin:20px 0 24px}
+.intro em {color:#38705b}
+.lead {font-size:clamp(15px,1.16vw,18px);line-height:1.75;max-width:460px;color:#50635a}
+.hero-actions,.section-title {display:flex;align-items:center;gap:28px;font-size:14px;font-weight:500}
+.hero-actions {margin-top:32px}
+.hero-actions a:first-child {background:var(--forest);color:white;padding:15px 24px;border-radius:50px;display:flex;gap:20px;align-items:center;transition:.25s}
+.hero-actions a:first-child:hover {transform:translateY(-3px);box-shadow:0 9px 20px #194c362e}
+.hero-actions span {font-size:21px;line-height:1}
+.hero-actions a+a,.section-title a {border-bottom:1px solid #648776;padding-bottom:3px}
+.studio {position:relative;isolation:isolate}
+.studio:before {content:"";position:absolute;inset:1% 7% 5%;border-radius:50% 50% 3% 3%;background:linear-gradient(150deg,#fffceb99,#afccbc66);border:1px solid #fff9;z-index:-2}
+.studio:after {content:"";position:absolute;inset:78% -6% 3%;background:radial-gradient(ellipse,#3d594965,transparent 66%);z-index:-1}
+.studio i {position:absolute;top:22%;left:13%;background:#bc944c;width:30px;aspect-ratio:1;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation:glint 4s infinite ease-in-out}
+.studio i:nth-child(2){left:83%;top:30%;width:43px;animation-delay:-2s}
+.studio i:nth-child(3){left:80%;top:25%;width:16px}
+.display-case {position:relative;aspect-ratio:1.19;animation:rise .8s both}
+.models {position:absolute;inset:0;touch-action:pan-y;cursor:grab}
+.models:active {cursor:grabbing}
+.models img {width:100%;height:100%;object-fit:contain}
+.rotation {position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:12px;font-weight:500}
+.rotation button {font-size:20px;background:#fff9;border-radius:100%;width:34px;height:34px}
+.rotation button:hover {background:white}
+.collection {padding-bottom:75px}
+.section-title {justify-content:space-between;padding:44px 0 26px}
+.section-title h2 {font-size:clamp(27px,2.55vw,42px);letter-spacing:-.035em;font-weight:500}
+.categories {display:grid;grid-template-columns:repeat(6,1fr);gap:15px}
+.categories button {display:grid;justify-items:center;align-content:center;gap:13px;min-height:132px;background:#edf3ea;border:1px solid transparent;border-radius:18px;font-size:14px;font-weight:500;transition:.3s}
+.categories button:nth-child(2n) {background:#f7f1e4}
+.categories button:nth-child(3n) {background:#eaf2f3}
+.categories button:nth-child(4) {background:#fbefe2}
+.categories button:hover,.categories button[aria-pressed=true] {transform:translateY(-4px);border-color:#547561;box-shadow:0 10px 18px #24493911}
+.categories svg {width:41px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.shop-card {border:1px solid #143c3118;overflow:hidden;transition:transform .32s,box-shadow .32s;animation:rise .5s backwards}
+.shop-card:hover {transform:translateY(-5px);box-shadow:0 18px 44px #18302a14}
+.shop-card button:active {transform:scale(.97)}
+@keyframes rise {from {opacity:.8;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes glint {50%{opacity:.45;transform:scale(.7) rotate(20deg)}}
+@media(max-width:1000px){
+.categories {grid-template-columns:repeat(3,1fr)}
+.hero-actions {gap:14px;font-size:12px}
+.hero-actions a:first-child {padding:13px 17px;gap:9px}
+}
+@media(max-width:800px){
+.hero-grid {grid-template-columns:1fr;padding-bottom:32px}
+.intro {text-align:center;padding:38px 0 18px}
+.intro h1 {font-size:clamp(38px,9.5vw,56px);margin:14px 0 17px}
+.lead {margin:auto;font-size:14px}
+.eyebrow,.hero-actions {justify-content:center}
+.hero-actions {margin-top:22px;flex-wrap:wrap}
+.studio {width:min(100%,480px);margin:auto}
+.section-title {padding:32px 0 18px;gap:5px}
+.section-title a {font-size:11px}
+.categories {gap:8px}
+.categories button {font-size:12px;min-height:110px;padding:6px;gap:9px}
+.categories svg {width:32px}
+.rotation {bottom:-10px}
+}
+@media(prefers-reduced-motion:reduce){
+html {scroll-behavior:auto}
+*,*::before,*::after {animation:none!important;transition:none!important}
 }

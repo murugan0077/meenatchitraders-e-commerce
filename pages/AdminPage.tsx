@@ -10,8 +10,7 @@ import { collection, addDoc } from 'firebase/firestore';
 import { auth } from '../firebase';
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, User, setPersistence, browserSessionPersistence } from 'firebase/auth';
 
-import { storage } from '../firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { normalizeImageUrl, prepareProductImage } from '../services/productImage';
 
 // --- AdminProductForm Component ---
 interface AdminProductFormProps {
@@ -23,11 +22,14 @@ interface AdminProductFormProps {
 const AdminProductForm: React.FC<AdminProductFormProps> = ({ product, onSave, onCancel }) => {
   const [formData, setFormData] = useState<Partial<Product>>(product || { name: '', description: '', price: 0, stock: 0, imageUrl: '' });
   const [isSaving, setIsSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [isPreparing, setIsPreparing] = useState(false);
 
-  useEffect(() => {
-    setFormData(product || { name: '', description: '', price: 0, stock: 0, imageUrl: '' });
-  }, [product]);
+  const [imageError, setImageError] = useState('');
+  const [previewStatus, setPreviewStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  const embedded = formData.imageUrl?.startsWith('data:image/') && previewStatus !== 'failed';
+  const imageChanged = formData.imageUrl !== product?.imageUrl;
+  const canSave = !isSaving && !isPreparing && !imageError &&
+    (!imageChanged || previewStatus === 'loaded');
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
@@ -38,39 +40,25 @@ const AdminProductForm: React.FC<AdminProductFormProps> = ({ product, onSave, on
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setIsUploading(true);
-
-    const formData = new FormData();
-    formData.append('image', file);
+    e.target.value = '';
+    setImageError('');
+    setIsPreparing(true);
 
     try {
-      // Try to upload to local server
-      const response = await fetch('http://localhost:3001/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        console.log("Local upload successful:", data.path);
-        setFormData(prev => ({ ...prev, imageUrl: data.path }));
-        // alert("Image uploaded locally!");
-      } else {
-        throw new Error('Local upload failed');
-      }
+      const imageUrl = await prepareProductImage(file);
+      setPreviewStatus('loading');
+      setFormData(prev => ({ ...prev, imageUrl }));
     } catch (error) {
-      console.warn("Local upload server not reachable, falling back to manual path setting.", error);
-      // Fallback: Just set the path and warn the user
-      const localPath = `/products/${file.name}`;
-      setFormData(prev => ({ ...prev, imageUrl: localPath }));
-      alert(`Could not upload file automatically (Server not running?).\n\nPath set to: ${localPath}\n\nPlease ensure the file is manually placed in 'public/products/'.`);
+      console.error('Could not prepare product image', error);
+      setImageError('Cannot read this file. Try a JPG, PNG or WebP image.');
     } finally {
-      setIsUploading(false);
+      setIsPreparing(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSave) return;
     setIsSaving(true);
     await onSave(formData as Product);
     setIsSaving(false);
@@ -101,36 +89,56 @@ const AdminProductForm: React.FC<AdminProductFormProps> = ({ product, onSave, on
             type="file"
             accept="image/*"
             onChange={handleImageUpload}
-            disabled={isUploading}
+            disabled={isPreparing || isSaving}
             className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand-blue file:text-white hover:file:bg-brand-blue-dark"
           />
 
         </div>
         <div className="mt-2">
           <label className="block text-xs text-gray-500">Or paste URL directly:</label>
-          <input type="text" name="imageUrl" value={formData.imageUrl || ''} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm" placeholder="https://..." />
+          <input
+            type="text"
+            name="imageUrl"
+            value={embedded ? '' : formData.imageUrl || ''}
+            disabled={isPreparing || isSaving}
+            onChange={e => {
+              const imageUrl = normalizeImageUrl(e.target.value);
+              if (imageUrl === formData.imageUrl) return;
+              setImageError('');
+              setPreviewStatus('loading');
+              setFormData(prev => ({ ...prev, imageUrl }));
+            }}
+            required={!embedded}
+            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm"
+            placeholder="https://..."
+          />
         </div>
-        {formData.imageUrl && (
+        {isPreparing && <p role="status" className="text-sm text-gray-500">Preparing image…</p>}
+        {imageError && <p role="alert" className="text-sm text-red-500">{imageError}</p>}
+        {formData.imageUrl && !isPreparing && !imageError && (
           <div className="mt-2">
             <p className="text-xs text-gray-500 mb-1">Preview:</p>
-            <img
-              src={formData.imageUrl}
-              alt="Preview"
-              className="h-20 w-20 object-cover rounded-md border"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement?.insertAdjacentHTML('beforeend', '<span class="text-xs text-red-500">Image not found.<br/>Ensure file is in <b>public/products/</b> folder.</span>');
-              }}
-            />
+            {previewStatus === 'failed' ? (
+              <p role="alert" className="text-sm text-red-500">
+                Use a direct public image link. If the site blocks previews, select the saved file instead.
+              </p>
+            ) : (
+              <img
+                referrerPolicy="no-referrer"
+                key={formData.imageUrl}
+                src={formData.imageUrl}
+                alt="Preview"
+                className="h-20 w-20 object-cover rounded-md border"
+                onLoad={() => setPreviewStatus('loaded')}
+                onError={() => setPreviewStatus('failed')}
+              />
+            )}
           </div>
         )}
-        <p className="text-xs text-gray-400 mt-1">
-          * For local images, place files in <code>public/products/</code> folder.
-        </p>
       </div>
       <div className="flex justify-end space-x-2 pt-4">
-        <button type="button" onClick={onCancel} disabled={isSaving || isUploading} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 disabled:opacity-50">Cancel</button>
-        <button type="submit" disabled={isSaving || isUploading} className="px-4 py-2 bg-brand-blue text-white rounded-md hover:bg-brand-blue-dark disabled:opacity-50 flex items-center">
+        <button type="button" onClick={onCancel} disabled={isSaving || isPreparing} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 disabled:opacity-50">Cancel</button>
+        <button type="submit" disabled={!canSave} className="px-4 py-2 bg-brand-blue text-white rounded-md hover:bg-brand-blue-dark disabled:opacity-50 flex items-center">
           {isSaving ? (
             <>
               <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -331,7 +339,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   };
 
   const handleSaveProduct = async (productToSave: Product) => {
-    console.log("Attempting to save product:", productToSave);
+    console.log("Attempting to save product:", productToSave.id);
     try {
       if (productToSave.id) { // Editing existing
         console.log("Updating existing product...");
@@ -493,7 +501,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 h-10 w-10">
-                        <img className="h-10 w-10 rounded-full object-cover" src={product.imageUrl} alt={product.name} />
+                        <img referrerPolicy="no-referrer" className="h-10 w-10 rounded-full object-cover" src={product.imageUrl} alt={product.name} />
                       </div>
                       <div className="ml-4">
                         <div className="text-sm font-medium text-gray-900">{product.name}</div>
@@ -562,7 +570,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       )}
 
       <Modal isOpen={isModalOpen} onClose={closeModal} title={editingProduct?.id ? 'Edit Product' : 'Add New Product'}>
-        <AdminProductForm product={editingProduct} onSave={handleSaveProduct} onCancel={closeModal} />
+        <AdminProductForm key={editingProduct?.id} product={editingProduct} onSave={handleSaveProduct} onCancel={closeModal} />
       </Modal>
     </div>
   );

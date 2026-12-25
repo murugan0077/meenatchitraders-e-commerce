@@ -1,97 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PRODUCT_SUGGESTIONS } from '../constants';
+import { PRODUCT_SUGGESTIONS as categories } from '../constants';
 import ProductCard from '../components/ProductCard';
 import { Product } from '../types';
 import { productService } from '../services/productService';
 
-const HomePage: React.FC = () => {
-  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+const Showcase = lazy(()=>import('../components/Showcase'));
+const symbols = [
+  'M15 4h10v6H15z M16 10v4q-5 2-5 6v15h18V20q0-4-5-6v-4 M11 22h18M11 30h18 M33 5v8m-4-4h8',
+  'M9 5h22l-2 6 4 23H7l4-23z M11 11h18 M13 23q3-5 7 0t7 0 M14 28h12',
+  'M9 9h22v5H9z M10 14l2 20h16l2-20 M14 9V6h12v3 M16 23h8m-4-4v8',
+  'M13 6h14l4 3M20 6v6 M16 12h8v4H16z M16 16q-5 2-5 7v11h18V23q0-5-5-7 M11 24h18 M34 15q-5 7 0 7t0-7',
+  'M20 4C17 12 8 19 8 25a12 12 0 0024 0C32 19 23 12 20 4 M13 25q0 6 6 7',
+  'M11 5h11v6H11z M12 11l-5 9v14h26V19q0-8-12-8 M25 16q5 0 4 10h-4z M8 22h12 M8 29h12',
+];
 
-  useEffect(() => {
-    const fetchProducts = async () => {
-      setIsLoading(true);
-      const allProducts = await productService.getProducts();
-      setFeaturedProducts(allProducts);
-      setIsLoading(false);
-    };
-    fetchProducts();
-  }, []);
-
-
-  return (
-    <div className="bg-cream">
-      {/* Hero Section */}
-      <div className="flex flex-col w-full">
-        {/* Banner Image */}
-        <div className="w-full">
-          <img
-            src="/banner.png"
-            alt="MeenatchiTraders Banner"
-            className="w-full h-auto object-cover max-h-[60vh]"
-          />
-        </div>
-
-        {/* Text Content */}
-        <section className="bg-luxury-black text-white py-16 px-4 text-center">
-          <div className="container mx-auto max-w-4xl">
-            <h1 className="text-3xl md:text-5xl font-serif font-bold text-luxury-gold mb-6 leading-tight">
-              Quality Cleaning Supplies for a Sparkling Home
-            </h1>
-            <p className="text-lg md:text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
-              From industrial strength cleaners to everyday household essentials, MeenatchiTraders has you covered.
-            </p>
-            <Link
-              to="/products"
-              className="inline-block bg-luxury-gold text-luxury-black font-bold py-3 px-8 rounded-lg text-lg hover:bg-white transition-colors duration-300 shadow-lg"
-            >
-              Shop All Products
-            </Link>
+export default function HomePage(){
+  const [products,setProducts]=useState<Product[]>([]);
+  const [status,setStatus]=useState('loading');
+  const [selection,setSelection]=useState<number|null>(null);
+  useEffect(()=>{
+    let active=true;
+    productService.getProducts().then(items=>{
+      if(active){setProducts(items);setStatus('ready')}
+    }).catch(()=>{if(active)setStatus('error')});
+    return ()=>{active=false};
+  },[]);
+  const shown=selection===null ? products : products.filter(p=>p.name.toLowerCase().includes(categories[selection].toLowerCase()));
+  return <div className="storefront">
+    <section className="hero">
+      <div className="shop-width hero-grid">
+        <div className="intro">
+          <p className="eyebrow"><span/> Meenatchi Traders</p>
+          <h1>Quality Cleaning<br/>Supplies for a<br/><em>Sparkling Home</em></h1>
+          <p className="lead">From industrial-strength cleaners to everyday essentials, find the right care for every corner of your home.</p>
+          <div className="hero-actions">
+            <Link to="/products">Shop all products <span>→</span></Link>
+            <a href="#categories">Explore categories ↓</a>
           </div>
-        </section>
+        </div>
+        <div className="studio">
+          <i/><i/><i/>
+          <Suspense fallback={<div className="display-case" aria-label="Loading product models"/>}>
+            <Showcase index={selection??0}/>
+          </Suspense>
+        </div>
       </div>
-
-      {/* All Products Section */}
-      <section className="py-16 sm:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center text-gray-800 mb-12">All Products</h2>
-          {isLoading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-luxury-gold"></div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {featuredProducts.map(product => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Product Suggestions Section */}
-      <section className="bg-gray-100 py-16 sm:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold text-gray-800 mb-4">Find What You Need</h2>
-          <p className="text-lg text-gray-600 mb-8 max-w-xl mx-auto">
-            Explore our wide range of specialized products.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {PRODUCT_SUGGESTIONS.map((suggestion, index) => (
-              <Link
-                key={index}
-                to={`/products?search=${encodeURIComponent(suggestion)}`}
-                className="bg-white text-brand-blue font-semibold py-2 px-4 rounded-full shadow-sm hover:bg-brand-blue hover:text-white transition-colors duration-300"
-              >
-                {suggestion}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-};
-
-export default HomePage;
+    </section>
+    <section id="categories" className="shop-width collection">
+      <div className="section-title"><h2>Shop by category</h2><Link to="/products">View all products ↗</Link></div>
+      <div className="categories">
+        {categories.map((name,i)=>
+          <button key={name} aria-pressed={selection===i} onClick={()=>setSelection(selection===i?null:i)}>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path d={symbols[i]}/></svg>
+            {name}
+          </button>)}
+      </div>
+      <div className="section-title" aria-live="polite"><h2>{selection===null?'All products':categories[selection]}</h2>
+        {selection!==null && <button onClick={()=>setSelection(null)}>Clear filter ×</button>}
+      </div>
+      {status==='loading'?<p>Loading products…</p>:status==='error'?<p>Unable to load products. Please refresh to try again.</p>:!shown.length?<p>Currently unavailable.</p>:
+        <div key={selection} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {shown.map(product=><ProductCard key={product.id} product={product}/>)}
+        </div>}
+    </section>
+  </div>
+}

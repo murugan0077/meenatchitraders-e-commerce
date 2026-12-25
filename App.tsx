@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
@@ -14,11 +14,20 @@ import OrderTrackingPage from './pages/OrderTrackingPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { CartProvider } from './context/CartContext';
 
+function RouteScroll() {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+}
+
 const App: React.FC = () => {
   return (
     <CartProvider>
       <BrowserRouter>
         <div className="flex flex-col min-h-screen bg-cream font-sans">
+          <RouteScroll />
           <Header />
           <main className="flex-grow">
             <Routes>

@@ -8,6 +8,9 @@ export const orderService = {
     createOrder: async (order: Omit<Order, 'id' | 'createdAt' | 'updatedAt'>): Promise<Order> => {
         const newOrder = {
             ...order,
+            // Avoid duplicating embedded product photos in every order.
+            items: order.items.map(item => item.imageUrl?.startsWith('data:image/')
+                ? { ...item, imageUrl: '' } : item),
             createdAt: new Date(),
             updatedAt: new Date(),
             status: 'pending' as OrderStatus

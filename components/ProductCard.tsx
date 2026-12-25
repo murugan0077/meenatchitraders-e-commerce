@@ -29,13 +29,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-lg overflow-hidden flex flex-col transition-transform duration-300 hover:scale-105 hover:shadow-2xl">
+    <div className="shop-card bg-white rounded-xl flex flex-col">
       <div className="relative overflow-hidden group">
         <Link to={`/product/${product.id}`}>
           <img
-            src={product.imageUrl}
+            referrerPolicy="no-referrer" src={product.imageUrl}
             alt={product.name}
-            className="w-full h-56 object-cover transform group-hover:scale-110 transition-transform duration-500"
+            loading="lazy"
+            onError={e => { e.currentTarget.src = '/new_logo-removebg-preview.png'; }}
+            className="w-full h-56 object-contain p-3 transform group-hover:scale-110 transition-transform duration-500"
           />
         </Link>
         <div className="absolute top-2 right-2">

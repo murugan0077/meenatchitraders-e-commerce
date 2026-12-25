@@ -13,14 +13,17 @@ const ProductDetailsPage: React.FC = () => {
     const { dispatch } = useCart();
 
     useEffect(() => {
-        const fetchProduct = async () => {
-            setIsLoading(true);
-            const allProducts = await productService.getProducts();
-            const foundProduct = allProducts.find(p => p.id === id);
-            setProduct(foundProduct || null);
-            setIsLoading(false);
-        };
-        fetchProduct();
+        if (!id) return;
+        let active = true;
+        setIsLoading(true);
+        productService.getProductById(id)
+            .then(data => { if (active) setProduct(data); })
+            .catch(error => {
+                console.error('Could not load product', error);
+                if (active) setProduct(null);
+            })
+            .finally(() => { if (active) setIsLoading(false); });
+        return () => { active = false; };
     }, [id]);
 
     const handleAddToCart = () => {
@@ -53,7 +56,7 @@ const ProductDetailsPage: React.FC = () => {
             </div>
         );
     }
-console.log('product.imageUrl:', product.imageUrl);
+
     return (
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
             <button
@@ -68,11 +71,11 @@ console.log('product.imageUrl:', product.imageUrl);
                     {/* Image Section */}
                     <div className="h-96 md:h-auto relative bg-gray-50 flex items-center justify-center p-8">
                         <img
-                            src={(product.imageUrl?.replace(/^public\//, '/') || '/placeholder.png')}
+                            referrerPolicy="no-referrer" src={(product.imageUrl?.replace(/^public\//, '/') || '/new_logo-removebg-preview.png')}
                             alt={product.name}
                             className="max-h-full max-w-full object-contain drop-shadow-xl transform hover:scale-105 transition-transform duration-500"
                             onError={e => {
-                                (e.currentTarget as HTMLImageElement).src = '/placeholder.png';
+                                (e.currentTarget as HTMLImageElement).src = '/new_logo-removebg-preview.png';
                             }}
                         />
                     </div>
